@@ -1,0 +1,12 @@
+.venv/
+.venv-check/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+mendline-review.txt
+PROJECT_NOTES.md
+test_reporting.old.txt
+build/
+dist/
+.env

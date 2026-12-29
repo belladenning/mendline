@@ -1,0 +1,5 @@
+customer_id,name,email,state
+1,Ava Smith,ava@example.com,NC
+2,Noah Davis,,NY
+3,Emma Brown,emma@example.com,SC
+3,Emma Brown,emma@example.com,SC
