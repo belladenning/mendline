@@ -4,14 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mendline"
-version = "0.1.0"
+version = "0.2.0"
 description = "An explainable data repair engine."
 requires-python = ">=3.11"
 readme = "README.md"
 dependencies = ["pandas"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+api = ["fastapi", "uvicorn", "python-multipart"]
+dev = ["pytest", "httpx"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

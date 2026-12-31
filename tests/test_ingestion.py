@@ -56,3 +56,14 @@ def test_load_csv_raises_error_when_file_is_missing():
     with pytest.raises(FileNotFoundError):
         # This line should raise the error.
         load_csv(missing_file)
+
+
+def test_loader_preserves_text_and_only_treats_empty_as_missing(tmp_path):
+    import pandas as pd
+
+    path = tmp_path / "identifiers.csv"
+    path.write_text("id,state,missing\n001,NA,\n", encoding="utf-8")
+    frame = load_csv(path)
+    assert frame.at[0, "id"] == "001"
+    assert frame.at[0, "state"] == "NA"
+    assert pd.isna(frame.at[0, "missing"])

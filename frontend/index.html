@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mendline — Data quality workbench</title>
+  <style>
+    :root {
+      color-scheme: light; --ink: #26262b; --muted: #656570; --line: #e8e8ec;
+      --soft: #f8f8fa; --green: #316d54; --gold: #8b6443;
+      font-family: Inter, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: var(--ink); background: #fff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input, select { font: inherit; }
+    button, .button {
+      background: #fff; border: 1px solid #dcdce1; color: var(--ink); border-radius: 24px;
+      padding: 10px 17px; cursor: pointer; font-size: 14px; text-decoration: none;
+    }
+    button:hover:not(:disabled) { background: var(--soft); }
+    button.primary { background: #27272c; color: white; border-color: #27272c; }
+    button.primary:hover:not(:disabled) { background: #424249; }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    button:focus-visible, a:focus-visible, select:focus-visible { outline: 3px solid #8ea8bf; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    header { border-bottom: 1px solid var(--line); }
+    .top { max-width: 1200px; margin: auto; padding: 21px 36px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 27px; font-weight: 350; letter-spacing: -1.4px; }
+    .brand svg { width: 37px; }
+    a { color: var(--ink); text-underline-offset: 3px; }
+    .topright { display: flex; align-items: center; gap: 18px; font-size: 13px; }
+    .live { color: var(--green); white-space: nowrap; }
+    .live:before { content: "●"; font-size: 10px; margin-right: 5px; }
+    main { max-width: 1200px; margin: auto; padding: 35px 36px 60px; }
+    h1 { font-size: clamp(36px, 5vw, 52px); font-weight: 400; letter-spacing: -2.6px; margin: 0; }
+    h2 { font-size: 23px; letter-spacing: -.6px; font-weight: 500; margin: 0 0 6px; }
+    h3 { font-size: 15px; font-weight: 600; margin: 0 0 7px; }
+    p { color: var(--muted); line-height: 1.55; margin: 0; }
+    .heading, .section-head, .filebar, .actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .heading { margin-bottom: 21px; }
+    .heading p { margin-top: 6px; }
+    .actions { justify-content: flex-start; }
+    .filebar { padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 25px; }
+    .file { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .file-icon { border: 1px solid var(--line); background: var(--soft); border-radius: 8px; padding: 12px 6px; font: 600 11px monospace; }
+    #filename { overflow-wrap: anywhere; }
+    .small { font-size: 13px; }
+    .status { background: var(--soft); border-radius: 10px; padding: 12px 15px; margin-bottom: 18px; font-size: 14px; }
+    .status.error { background: #fff1ef; color: #923c37; }
+    .stats { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin-bottom: 20px; }
+    .metric { padding: 24px 20px; border-right: 1px solid var(--line); min-height: 135px; }
+    .metric:first-child { background: radial-gradient(ellipse at 87% 20%, #e4e4fb, transparent 65%), radial-gradient(ellipse at 85% 90%, #dceee3, transparent 60%), #faf9fa; }
+    .metric:last-child { border-right: 0; }
+    .metric p { font-size: 13px; }
+    .num { font-size: 42px; line-height: 1.25; letter-spacing: -2px; font-weight: 400; margin: 4px 0; }
+    .tag { font-size: 12px; color: var(--green); background: #eef5ef; border-radius: 20px; padding: 5px 9px; display: inline-block; }
+    .review { color: var(--gold); background: #fbf2e8; }
+    .section { border: 1px solid var(--line); border-radius: 16px; margin: 24px 0; padding: 22px; }
+    .section-head { margin-bottom: 16px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 25px; }
+    .chip { background: var(--soft); border-radius: 7px; padding: 7px 10px; font-size: 13px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; max-height: 340px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+    th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--soft); position: sticky; top: 0; }
+    td, th { padding: 12px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td { overflow-wrap: anywhere; }
+    tr:last-child td { border-bottom: 0; }
+    td:first-child, th:first-child { white-space: nowrap; }
+    code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+    .old { color: #8e584d; background: #fbefec; border-radius: 4px; padding: 2px 4px; }
+    .new { color: var(--green); background: #e9f4ec; border-radius: 4px; padding: 2px 4px; }
+    .blank { color: var(--gold); font-style: italic; }
+    .note { margin-top: 13px; font-size: 13px; }
+    .repair-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 17px; }
+    .result { background: #f2f7f3; border: 1px solid #dfece2; border-radius: 13px; padding: 18px; margin-top: 16px; }
+    footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); margin-top: 36px; padding-top: 16px; }
+    @media (max-width: 700px) {
+      .top { padding: 16px 18px; } main { padding: 25px 16px 40px; }
+      .topright { gap: 10px; } .live { font-size: 11px; }
+      .stats { grid-template-columns: 1fr 1fr; } .metric { padding: 17px 14px; border-bottom: 1px solid var(--line); min-height: 120px; }
+      .metric:nth-child(2) { border-right: 0; } .metric:nth-child(n+3) { border-bottom: 0; }
+      .num { font-size: 35px; } .section { padding: 15px; }
+      .actions button { padding: 9px 12px; } .brand { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+<header><div class="top">
+  <div class="brand"><svg viewBox="0 0 40 24" fill="none" aria-hidden="true"><path d="M1 19L13 7l12 12L39 5" stroke="currentColor" stroke-width="1.5"/></svg> mendline</div>
+  <div class="topright"><span class="live">Python engine</span><a href="https://github.com/belladenning/mendline">GitHub</a></div>
+</div></header>
+<main>
+  <div class="heading">
+    <div><h1>Dataset overview</h1><p>Find data-quality issues. Review safe fixes. Export a cleaned copy.</p></div>
+    <div class="actions">
+      <input type="file" id="fileInput" accept=".csv,text/csv" hidden>
+      <button id="upload">+ Upload CSV</button><button id="sample">Load sample</button>
+    </div>
+  </div>
+  <div class="filebar">
+    <div class="file"><span class="file-icon">CSV</span><div><strong id="filename">No CSV selected</strong><p class="small" id="filemeta">UTF-8 CSV · up to 5 MB</p></div></div>
+    <button id="reset" disabled>Reset analysis</button>
+  </div>
+  <p id="status" class="status" role="status" aria-live="polite">Loading sample…</p>
+  <div id="workspace" hidden>
+    <div class="stats" aria-label="Python data-quality report">
+      <div class="metric"><p>Total findings</p><div class="num" id="total">0</div><p id="reportLabel">Original analysis</p></div>
+      <div class="metric"><p>Outer whitespace</p><div class="num" id="whitespace">0</div><span class="tag">Safe fix</span></div>
+      <div class="metric"><p>Missing values</p><div class="num" id="missing">0</div><span class="tag review">Review only</span></div>
+      <div class="metric"><p>Rows in duplicate groups</p><div class="num" id="duplicate">0</div><span class="tag review">Review only</span></div>
+    </div>
+    <div class="chips" id="columns"></div>
+
+    <section class="section">
+      <div class="section-head"><div><h2>01 / Inspect findings</h2><p>Locations and values reported by the Python detectors.</p></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Data row</th><th>Column</th><th>Issue</th><th>Original value</th></tr></thead><tbody id="findings"></tbody></table></div>
+      <p class="note" id="findingNote"></p>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><h2>02 / Review safe fixes</h2><p>Only leading and trailing whitespace can be repaired. Missing values and duplicate rows are never filled or removed automatically.</p></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Data row</th><th>Column</th><th>Before</th><th>After</th></tr></thead><tbody id="repairs"></tbody></table></div>
+      <p class="note" id="repairNote"></p>
+      <div class="repair-actions"><button class="primary" id="apply" disabled>Apply whitespace fixes</button><button id="download" disabled>Download cleaned CSV</button></div>
+      <div class="result" id="result" hidden><h3 id="resultTitle"></h3><p id="resultText"></p></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><h2>03 / Data preview</h2><p id="previewLabel">First rows from the Python DataFrame.</p></div></div>
+      <div class="table-wrap"><table><thead id="previewHead"></thead><tbody id="previewBody"></tbody></table></div>
+    </section>
+  </div>
+  <footer>Python / pandas / FastAPI · No automatic deletion or imputation. Original upload is never overwritten. Export is a reserialized CSV, not a byte-for-byte copy.</footer>
+</main>
+<script>
+  // The browser only sends files, displays API responses, and downloads Python's export.
+  const $ = id => document.getElementById(id);
+  const issueNames = {outer_whitespace: "Outer whitespace", missing_value: "Missing value", duplicate_row: "Duplicate row"};
+  let originalFile = null;
+  let cleanedCSV = null;
+  let currentReport = null;
+  let busy = false;
+
+  function node(tag, value, className) {
+    const element = document.createElement(tag);
+    element.textContent = value;
+    if (className) element.className = className;
+    return element;
+  }
+
+  function displayValue(value) {
+    if (value === null) return "(missing)";
+    if (Array.isArray(value)) return JSON.stringify(value);
+    return String(value).replaceAll(" ", "␠").replaceAll("\t", "⇥").replaceAll("\n", "↵");
+  }
+
+  function setStatus(message, error = false) {
+    $("status").textContent = message;
+    $("status").classList.toggle("error", error);
+  }
+
+  function controls() {
+    $("upload").disabled = busy;
+    $("sample").disabled = busy;
+    $("reset").disabled = busy || !originalFile;
+    $("apply").disabled = busy || !currentReport || !currentReport.repair_count || cleanedCSV !== null;
+    $("download").disabled = busy || cleanedCSV === null;
+  }
+
+  function addRow(target, values, classes = []) {
+    const row = document.createElement("tr");
+    values.forEach((value, index) => row.append(node("td", value, classes[index])));
+    target.append(row);
+  }
+
+  function emptyRow(target, message, columns) {
+    const row = document.createElement("tr");
+    const td = node("td", message, "small");
+    td.colSpan = columns;
+    row.append(td);
+    target.append(row);
+  }
+
+  function render(data, cleaned = false) {
+    currentReport = data;
+    const counts = data.report.by_issue_type;
+    $("total").textContent = data.report.total_findings;
+    $("whitespace").textContent = counts.outer_whitespace || 0;
+    $("missing").textContent = counts.missing_value || 0;
+    $("duplicate").textContent = counts.duplicate_row || 0;
+    $("reportLabel").textContent = cleaned ? "After approved fixes" : "Original analysis";
+    $("filename").textContent = originalFile.name;
+    $("filemeta").textContent = data.row_count + " data rows · " + data.columns.length + " columns";
+    $("columns").replaceChildren();
+    Object.entries(data.report.by_column).forEach(([column, count]) =>
+      $("columns").append(node("span", column + ": " + count, "chip"))
+    );
+
+    $("findings").replaceChildren();
+    data.findings.forEach(f => addRow($("findings"), [
+      f.row_index + 1, f.column_name ?? "Entire row", issueNames[f.issue_type] || f.issue_type,
+      Array.isArray(f.original_value) ? f.original_value.map((v, i) => data.columns[i] + ": " + displayValue(v)).join(" · ") : displayValue(f.original_value)
+    ]));
+    if (!data.findings.length) emptyRow($("findings"), "No findings.", 4);
+    $("findingNote").textContent = "Showing " + data.findings.length + " of " + data.report.total_findings +
+      " findings. Row numbers exclude the header. Every row in an exact duplicate group is flagged.";
+
+    $("repairs").replaceChildren();
+    data.repairs.forEach(r => addRow($("repairs"), [
+      r.row_index + 1, r.column_name, displayValue(r.original_value), displayValue(r.repaired_value)
+    ], ["", "", "old", "new"]));
+    if (!data.repairs.length) emptyRow($("repairs"), "No whitespace fixes remain.", 4);
+    $("repairNote").textContent = "Showing " + data.repairs.length + " of " + data.repair_count +
+      " proposed fixes. ␠ represents a space; ⇥ represents a tab.";
+    $("apply").textContent = data.repair_count ? "Apply all " + data.repair_count + " whitespace fixes" : "No whitespace fixes";
+
+    const head = document.createElement("tr");
+    ["Row", ...data.columns].forEach(column => head.append(node("th", column)));
+    $("previewHead").replaceChildren(head);
+    $("previewBody").replaceChildren();
+    data.rows.forEach((row, i) => addRow($("previewBody"), [i + 1, ...row.map(v => v === null ? "(missing)" : v)]));
+    $("previewLabel").textContent = "Showing first " + data.rows.length + " of " + data.row_count + " data rows.";
+    $("workspace").hidden = false;
+    $("result").hidden = !cleaned;
+    if (cleaned) {
+      $("resultTitle").textContent = data.applied_count + " whitespace fixes applied";
+      $("resultText").textContent = "Python re-analyzed the exported CSV: " + data.before_report.total_findings +
+        " findings before → " + data.report.total_findings + " after. Remaining issues require review. Your original file was not changed.";
+    }
+  }
+
+  async function request(path, file) {
+    const form = new FormData();
+    form.append("file", file);
+    const response = await fetch(path, {method: "POST", body: form});
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Unable to process CSV.");
+    return data;
+  }
+
+  async function analyze(file) {
+    if (busy) return;
+    busy = true; currentReport = null; cleanedCSV = null; originalFile = null;
+    $("workspace").hidden = true; controls();
+    setStatus("Analyzing CSV in Python…");
+    try {
+      const data = await request("/analyze", file);
+      originalFile = file;
+      render(data);
+      setStatus("Analysis complete. Review the findings and proposed fixes.");
+    } catch (error) {
+      $("filename").textContent = "No CSV selected";
+      $("filemeta").textContent = "UTF-8 CSV · up to 5 MB";
+      setStatus(error.message, true);
+    } finally { busy = false; controls(); }
+  }
+
+  async function loadSample() {
+    if (busy) return;
+    busy = true; controls();
+    setStatus("Loading sample CSV…");
+    try {
+      const response = await fetch("/sample");
+      if (!response.ok) throw new Error("Sample CSV could not load.");
+      const file = new File([await response.blob()], "demo_customers.csv", {type: "text/csv"});
+      busy = false;
+      await analyze(file);
+    } catch (error) {
+      busy = false; controls();
+      setStatus(error.message, true);
+    }
+  }
+
+  async function apply() {
+    if (busy || !originalFile || !currentReport?.repair_count) return;
+    busy = true; controls();
+    setStatus("Applying approved whitespace fixes in Python…");
+    try {
+      const data = await request("/clean", originalFile);
+      cleanedCSV = data.cleaned_csv;
+      render(data, true);
+      setStatus("Cleaned copy ready to download.");
+    } catch (error) { setStatus(error.message, true); }
+    finally { busy = false; controls(); }
+  }
+
+  function download() {
+    if (cleanedCSV === null) return;
+    const url = URL.createObjectURL(new Blob([cleanedCSV], {type: "text/csv;charset=utf-8"}));
+    const link = node("a", "");
+    link.href = url;
+    link.download = originalFile.name.replace(/\.csv$/i, "") + "_cleaned.csv";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  $("upload").onclick = () => $("fileInput").click();
+  $("fileInput").onchange = event => {
+    const file = event.target.files[0];
+    if (file) analyze(file);
+    event.target.value = "";
+  };
+  $("sample").onclick = loadSample;
+  $("reset").onclick = () => { if (originalFile) analyze(originalFile); };
+  $("apply").onclick = apply;
+  $("download").onclick = download;
+  loadSample();
+</script>
+</body>
+</html>
